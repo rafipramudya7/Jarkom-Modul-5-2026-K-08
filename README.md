@@ -1,36 +1,89 @@
-# Operation Geofront: Rangkuman Soal 1 sampai 8 dan Panduan Lanjut Soal 9+
 
-Dokumen serah terima untuk melanjutkan Babak 2 (Soal 9 dan seterusnya). Isi: rangkuman per soal, konfigurasi utuh, **semua script `.sh`**, dan **urutan menjalankan script kalau konfigurasi node hilang (hanya file `.sh` di `/root` yang tersisa)**.
+# Modul 5
+<div align="center">
 
-- Blok IP kelompok: **192.215.0.0/21** (alokasi VLSM relatif dari 192.215.0.0)
-- Image semua node: **debinet** (Debian, konfigurasi dibaca dari `/etc/network/interfaces` **saat node booting**)
-- Format nama file: `<device>_soal<nomor>.sh`, simpan di `/root` tiap node. Pengecualian: Soal 5 meminta `gendo.sh`.
+<img src="https://img.shields.io/badge/Operation-Geofront-8B0000?style=for-the-badge&logo=gnometerminal&logoColor=white"/>
+<img src="https://img.shields.io/badge/GNS3-Network_Simulation-009FDF?style=for-the-badge&logo=gns3&logoColor=white"/>
+<img src="https://img.shields.io/badge/Image-debinet-A81D33?style=for-the-badge&logo=debian&logoColor=white"/>
+<img src="https://img.shields.io/badge/Debian-13_Trixie-A81D33?style=for-the-badge&logo=debian&logoColor=white"/>
 
-## Daftar Isi
-1. Catatan penting dan pelajaran
-2. Soal 1: VLSM
-3. Peta interface (eth) tiap router
-4. Soal 2: IP router dan forwarding
-5. Soal 3: Routing statis
-6. Soal 4 dan 5: NAT dan firewall Gendo
-7. Soal 6: IP statis node non-router
-8. Soal 7: Listener MAGI
-9. Soal 8: Layanan Pen-Pen dan Tokyo3-Core
-10. **Pemulihan: urutan menjalankan script per soal**
-11. Bukti yang sudah didapat
-12. Memulai Soal 9 (Babak 2)
+</div>
 
-## 1. Catatan penting dan pelajaran
+<div align="center">
 
-- `ifup`, `ifdown`, `dhclient`, `udhcpc` **tidak ada** di image. Konfigurasi `/etc/network/interfaces` baru aktif setelah **stop lalu start** node. Karena itu script Soal 2 (router) hanya menulis file, IP muncul setelah restart.
-- Script Soal 3 memakai `ip route replace` (langsung aktif) **dan** menambah baris `up ip route replace ...` ke interfaces (permanen). Kalau `*_soal2.sh` dijalankan ulang, file interfaces **tertimpa** dan baris rute hilang, jadi jalankan `*_soal3.sh` lagi sesudahnya.
-- Script Soal 6 (node non-router) memakai `ip addr add` langsung **dan** menulis interfaces, jadi aktif seketika dan permanen.
-- Router ujung (Toji, Kensuke, dll.) **wajib** punya default route, kalau tidak balasan tidak bisa pulang. Itu penyebab ping Armisael ke Lilith dan Sachiel sempat gagal.
-- Listener `nc` (Soal 7 dan 8) berjalan di latar belakang. **Mati saat node restart**, jalankan ulang script-nya.
-- Pesan Soal 7 harus dikirim dari **Lilith** (cek prompt `root@Lilith`).
-- `apt-get update` menampilkan error signature `trixie-security` (`created after the --not-after date`). Itu masalah jam, repo utama tetap jalan, instalasi `netcat-traditional` berhasil. Abaikan.
-- Salah ketik di console terjadi beberapa kali (`ip route]`, gateway salah). Cek prompt dan isi perintah sebelum Enter.
-- File Gendo: awalnya bernama `gendo.sh` (isi Soal 2), lalu **tertimpa** oleh `gendo.sh` Soal 5. Isi `gendo_soal2.sh` ada di bagian 4 dokumen ini.
+<img src="https://img.shields.io/badge/Block-192.215.0.0%2F21-1a1a2e?style=for-the-badge&logo=cisco&logoColor=white"/>
+<img src="https://img.shields.io/badge/VLSM-17_Subnet_LAN-0078D4?style=for-the-badge&logo=cisco&logoColor=white"/>
+<img src="https://img.shields.io/badge/Link_%2F30-16_Router_to_Router-4B8BBE?style=for-the-badge&logo=cisco&logoColor=white"/>
+<img src="https://img.shields.io/badge/CIDR-Summarization-6A5ACD?style=for-the-badge&logo=cisco&logoColor=white"/>
+
+</div>
+
+<div align="center">
+
+<img src="https://img.shields.io/badge/Router-17_Node-556B2F?style=for-the-badge&logo=cisco&logoColor=white"/>
+<img src="https://img.shields.io/badge/Non_Router-25_Node-777BB4?style=for-the-badge&logo=linux&logoColor=white"/>
+<img src="https://img.shields.io/badge/IP_Forwarding-Enabled-009639?style=for-the-badge&logo=cisco&logoColor=white"/>
+<img src="https://img.shields.io/badge/Static_Routing-ip_route_replace-FFA500?style=for-the-badge&logo=linux&logoColor=white"/>
+
+</div>
+
+<div align="center">
+
+<img src="https://img.shields.io/badge/Gendo-Root_Router-D22128?style=for-the-badge&logo=cisco&logoColor=white"/>
+<img src="https://img.shields.io/badge/Default_Route-DHCP_NAT1-00599C?style=for-the-badge&logo=cloudflare&logoColor=white"/>
+<img src="https://img.shields.io/badge/Config-%2Fetc%2Fnetwork%2Finterfaces-4EAA25?style=for-the-badge&logo=gnu-bash&logoColor=white"/>
+<img src="https://img.shields.io/badge/Persistent-up_ip_route-005571?style=for-the-badge&logo=linux&logoColor=white"/>
+
+</div>
+
+<div align="center">
+
+<img src="https://img.shields.io/badge/NAT-MASQUERADE-8A2BE2?style=for-the-badge&logo=linux&logoColor=white"/>
+<img src="https://img.shields.io/badge/iptables-Firewall-E34F26?style=for-the-badge&logo=linux&logoColor=white"/>
+<img src="https://img.shields.io/badge/Policy_INPUT-DROP-D22128?style=for-the-badge&logo=linux&logoColor=white"/>
+<img src="https://img.shields.io/badge/Policy_FORWARD-DROP-D22128?style=for-the-badge&logo=linux&logoColor=white"/>
+
+</div>
+
+<div align="center">
+
+<img src="https://img.shields.io/badge/conntrack-ESTABLISHED%2CRELATED-0078D4?style=for-the-badge&logo=linux&logoColor=white"/>
+<img src="https://img.shields.io/badge/SNAT-Source_NAT-8A2BE2?style=for-the-badge&logo=linux&logoColor=white"/>
+<img src="https://img.shields.io/badge/DNAT-Redirect-FF6F00?style=for-the-badge&logo=linux&logoColor=white"/>
+<img src="https://img.shields.io/badge/DNS-8.8.8.8-4285F4?style=for-the-badge&logo=google&logoColor=white"/>
+
+</div>
+
+<div align="center">
+
+<img src="https://img.shields.io/badge/netcat-nc.traditional-4EAA25?style=for-the-badge&logo=gnu-bash&logoColor=white"/>
+<img src="https://img.shields.io/badge/MAGI-Casper_Balthasar_Melchior-1a1a2e?style=for-the-badge&logo=linux&logoColor=white"/>
+<img src="https://img.shields.io/badge/TCP-5000_%7C_5001-009FDF?style=for-the-badge&logo=cisco&logoColor=white"/>
+<img src="https://img.shields.io/badge/Pen--Pen-TCP_80-FFA500?style=for-the-badge&logo=nginx&logoColor=white"/>
+<img src="https://img.shields.io/badge/Tokyo3--Core-TCP_80_%7C_8080-D22128?style=for-the-badge&logo=nginx&logoColor=white"/>
+
+</div>
+
+<div align="center">
+
+<img src="https://img.shields.io/badge/Babak_2-Troubleshooting-8B0000?style=for-the-badge&logo=wireshark&logoColor=white"/>
+<img src="https://img.shields.io/badge/Sabotase-break__routing.sh-D22128?style=for-the-badge&logo=gnu-bash&logoColor=white"/>
+<img src="https://img.shields.io/badge/Sabotase-break__nat.sh-D22128?style=for-the-badge&logo=gnu-bash&logoColor=white"/>
+<img src="https://img.shields.io/badge/Sabotase-break__fw.sh-D22128?style=for-the-badge&logo=gnu-bash&logoColor=white"/>
+
+</div>
+
+<div align="center">
+
+<div align="left">
+
+| Nama | NRP |
+|:-------:|:------:|
+| **Muhammad Rafi Pramudya Putra** | `5027251024` |
+| **Alif Ramzy Pasha Firdaus** | `5027251121` |
+
+</div>
+
 
 ## 2. Soal 1: VLSM
 
@@ -867,15 +920,49 @@ cat /proc/sys/net/ipv4/ip_forward
 SCRIPT
 chmod +x /root/rei_soal2.sh && /root/rei_soal2.sh
 ```
+Pembuktian
+```
+# di Gendo
+ping -c 2 192.215.4.110   # Fuyutsuki
+ping -c 2 192.215.4.114   # Shigeru
+ping -c 2 192.215.4.118   # Asuka
+ping -c 2 192.215.4.122   # Kaji
+ping -c 2 192.215.4.126   # Misato
+ping -c 2 192.215.4.130   # Yui
+ping -c 2 192.215.4.134   # Hikari
 
+# di Fuyutsuki
+ping -c 2 192.215.4.138   # Maya
+ping -c 2 192.215.4.142   # Toji
+
+# di Shigeru
+ping -c 2 192.215.4.146   # Makoto
+
+# di Asuka
+ping -c 2 192.215.4.150   # Kensuke
+ping -c 2 192.215.4.154   # Ritsuko
+
+# di Hikari
+ping -c 2 192.215.4.158   # Kaworu
+
+# di Yui
+ping -c 2 192.215.4.162   # Mari
+ping -c 2 192.215.4.166   # Shinji
+ping -c 2 192.215.4.170   # Rei
+
+```
+
+topologi 
+![alt text](image.png)
+
+![alt text](image-1.png)
 ## 5. Soal 3: Routing statis
 
-Ringkasan CIDR yang dipakai (subnet satu cabang yang bisa digabung tepat):
+Ringkasan CIDR yang dipakai :
 - Fuyutsuki: link Maya 4.136/30 + link Toji 4.140/30 menjadi **192.215.4.136/29**
 - Shigeru: Monolith 4.80/29 + Radar 4.88/29 menjadi **192.215.4.80/28**
 - Yui: link Mari 4.160/30 + link Shinji 4.164/30 menjadi **192.215.4.160/29**
 
-Gendo memakai default route dari DHCP (NAT1), tidak ditulis statis. Router lain: satu default ke atas + rute subnet di bawahnya. Jalankan **setelah** `*_soal2.sh` dan restart node.
 
 ### Gendo: `gendo_soal3.sh`
 
@@ -1198,6 +1285,30 @@ chmod +x /root/cek_semua.sh && /root/cek_semua.sh
 
 IP sementara node uji di Soal 3 (Armisael, Lilith, Sachiel, Comm-Net) sudah digantikan oleh IP permanen Soal 6.
 
+
+## pembuktian 
+```
+# Armisael
+ip addr add 192.215.4.83/29 dev eth0
+ip route replace default via 192.215.4.81
+# Lilith
+ip addr add 192.215.4.74/29 dev eth0
+ip route replace default via 192.215.4.73
+# Sachiel
+ip addr add 192.215.3.130/26 dev eth0
+ip route replace default via 192.215.3.129
+# Comm-Net
+ip addr add 192.215.2.2/24 dev eth0
+ip route replace default via 192.215.2.1
+```
+lalu dari armisael 
+```
+ping -c 3 192.215.4.74
+ping -c 3 192.215.3.130
+ping -c 3 192.215.2.2
+```
+![alt text](image-2.png)
+
 ## 6. Soal 4 dan 5: NAT dan firewall Gendo (`gendo.sh`)
 
 **Soal 4:** MASQUERADE pada `eth0` hanya untuk sumber `192.215.0.0/21` (tidak berubah saat IP NAT1 berganti, traffic antar-LAN tidak tersentuh). DNS memakai `8.8.8.8` di node (diset permanen lewat Soal 6).
@@ -1214,11 +1325,9 @@ NET=192.215.0.0/21
 
 sysctl -w net.ipv4.ip_forward=1
 
-# Bersihkan aturan lama
 iptables -F
 iptables -t nat -F
 
-# Policy
 iptables -P INPUT DROP
 iptables -P FORWARD DROP
 iptables -P OUTPUT ACCEPT
@@ -1234,7 +1343,7 @@ iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 iptables -A FORWARD -s $NET -o eth0 -j ACCEPT
 iptables -A FORWARD -s $NET -d $NET -j ACCEPT
 
-# NAT (soal 4)
+# NAT 
 iptables -t nat -A POSTROUTING -s $NET -o eth0 -j MASQUERADE
 
 iptables -S
@@ -1265,6 +1374,8 @@ grep -q 'gendo.sh' /etc/network/interfaces || echo '    up /root/gendo.sh' >> /e
 ```
 
 `iptables -t nat -S` berisi `-A POSTROUTING -s 192.215.0.0/21 -o eth0 -j MASQUERADE`.
+![alt text](image-3.png)
+![alt text](image-4.png)
 
 ## 7. Soal 6: IP statis node non-router (25 node)
 
@@ -1997,6 +2108,13 @@ ip route
 SCRIPT
 chmod +x /root/tokyo3core_soal6.sh && /root/tokyo3core_soal6.sh
 ```
+pembuktian dari unit-01
+```
+ping -c 3 192.215.4.74 # ke lilith
+ping -c 3 8.8.8.8
+```
+
+![alt text](image-5.png)
 
 ## 8. Soal 7: Listener MAGI
 
@@ -2063,7 +2181,8 @@ echo "Pesan dari Lilith ke Melchior"  | nc -w 1 192.215.4.60 5000
 echo "Pesan port 5001 ke Balthasar"   | nc -w 1 192.215.4.59 5001
 ```
 
-Tampilkan di tiap Magi: `cat /root/recv_5000.log` (Balthasar juga `cat /root/recv_5001.log`). Kalau log perlu dibersihkan: `rm -f /root/recv_5000.log /root/recv_5001.log`.
+![alt text](image-6.png)
+![alt text](image-7.png)
 
 ## 9. Soal 8: Layanan Pen-Pen dan Tokyo3-Core
 
@@ -2111,151 +2230,29 @@ echo "--- Tokyo3-Core:8080 ---"; nc -w 2 192.215.4.106 8080 </dev/null; echo "ex
 time nc -w 5 192.215.3.194 22 </dev/null; echo "exit=$?"
 time nc -w 5 192.215.4.106 22 </dev/null; echo "exit=$?"
 ```
+![alt text](image-8.png)
 
-Hasil yang didapat: `Welcome to Pen-Pen`, `Welcome to Tokyo3-Core`, `syifa imutz` (exit=0); port 22 ditolak dalam sekitar 0,007 detik (exit=1).
-
-## 10. Pemulihan: urutan menjalankan script per soal
-
-Pakai bagian ini kalau konfigurasi node hilang (IP, rute, iptables, listener) dan **hanya file `.sh` di `/root` yang tersisa**. Kalau file `.sh` juga hilang, salin ulang dari bagian 4 sampai 9 dokumen ini.
-
-### Urutan global (jangan diubah)
-
-1. **Router: Soal 2** (`<router>_soal2.sh`), lalu **stop dan start** node. Tanpa restart, IP tidak terpasang.
-2. **Router: Soal 3** (`<router>_soal3.sh`). Wajib setelah soal 2 dan restart. Jangan jalankan soal 2 lagi sesudahnya (akan menimpa rute).
-3. **Gendo: `gendo.sh`** (NAT + firewall + forwarding), lalu pastikan baris `up /root/gendo.sh` ada di `/etc/network/interfaces`. Ini harus selesai **sebelum** node lain memasang paket (`apt`).
-4. **Node non-router: Soal 6** (`<node>_soal6.sh`), aktif langsung.
-5. **Soal 7:** Magi (`casper_soal7.sh`, `balthasar_soal7.sh`, `melchior_soal7.sh`).
-6. **Soal 8:** Pen-Pen (`penpen_soal8.sh`) dan Tokyo3-Core (`tokyo3core_soal8.sh`).
-
-### Tabel per node: file yang dijalankan
-
-| Node | Soal 2 | Soal 3 | Soal 4/5 | Soal 6 | Soal 7 | Soal 8 |
-|---|---|---|---|---|---|---|
-| Gendo (router) | `gendo_soal2.sh` + restart | `gendo_soal3.sh` | `gendo.sh` | - | - | - |
-| Fuyutsuki (router) | `fuyutsuki_soal2.sh` + restart | `fuyutsuki_soal3.sh` | - | - | - | - |
-| Shigeru (router) | `shigeru_soal2.sh` + restart | `shigeru_soal3.sh` | - | - | - | - |
-| Asuka (router) | `asuka_soal2.sh` + restart | `asuka_soal3.sh` | - | - | - | - |
-| Kaji (router) | `kaji_soal2.sh` + restart | `kaji_soal3.sh` | - | - | - | - |
-| Misato (router) | `misato_soal2.sh` + restart | `misato_soal3.sh` | - | - | - | - |
-| Yui (router) | `yui_soal2.sh` + restart | `yui_soal3.sh` | - | - | - | - |
-| Hikari (router) | `hikari_soal2.sh` + restart | `hikari_soal3.sh` | - | - | - | - |
-| Maya (router) | `maya_soal2.sh` + restart | `maya_soal3.sh` | - | - | - | - |
-| Toji (router) | `toji_soal2.sh` + restart | `toji_soal3.sh` | - | - | - | - |
-| Makoto (router) | `makoto_soal2.sh` + restart | `makoto_soal3.sh` | - | - | - | - |
-| Kensuke (router) | `kensuke_soal2.sh` + restart | `kensuke_soal3.sh` | - | - | - | - |
-| Ritsuko (router) | `ritsuko_soal2.sh` + restart | `ritsuko_soal3.sh` | - | - | - | - |
-| Kaworu (router) | `kaworu_soal2.sh` + restart | `kaworu_soal3.sh` | - | - | - | - |
-| Mari (router) | `mari_soal2.sh` + restart | `mari_soal3.sh` | - | - | - | - |
-| Shinji (router) | `shinji_soal2.sh` + restart | `shinji_soal3.sh` | - | - | - | - |
-| Rei (router) | `rei_soal2.sh` + restart | `rei_soal3.sh` | - | - | - | - |
-| unit01 | - | - | - | `unit01_soal6.sh` | - | - |
-| unit02 | - | - | - | `unit02_soal6.sh` | - | - |
-| unit00 | - | - | - | `unit00_soal6.sh` | - | - |
-| casper | - | - | - | `casper_soal6.sh` | `casper_soal7.sh` | - |
-| balthasar | - | - | - | `balthasar_soal6.sh` | `balthasar_soal7.sh` | - |
-| melchior | - | - | - | `melchior_soal6.sh` | `melchior_soal7.sh` | - |
-| zeruel | - | - | - | `zeruel_soal6.sh` | - | - |
-| armisael | - | - | - | `armisael_soal6.sh` | - | - |
-| lilith | - | - | - | `lilith_soal6.sh` | - | - |
-| adam | - | - | - | `adam_soal6.sh` | - | - |
-| entryplug | - | - | - | `entryplug_soal6.sh` | - | - |
-| dummyplug | - | - | - | `dummyplug_soal6.sh` | - | - |
-| penpen | - | - | - | `penpen_soal6.sh` | - | `penpen_soal8.sh` |
-| medicbay | - | - | - | `medicbay_soal6.sh` | - | - |
-| quarters | - | - | - | `quarters_soal6.sh` | - | - |
-| commnet | - | - | - | `commnet_soal6.sh` | - | - |
-| hangarcrew | - | - | - | `hangarcrew_soal6.sh` | - | - |
-| sachiel | - | - | - | `sachiel_soal6.sh` | - | - |
-| relaynode | - | - | - | `relaynode_soal6.sh` | - | - |
-| gardenstaff | - | - | - | `gardenstaff_soal6.sh` | - | - |
-| dockcrew | - | - | - | `dockcrew_soal6.sh` | - | - |
-| radararray | - | - | - | `radararray_soal6.sh` | - | - |
-| archivevault | - | - | - | `archivevault_soal6.sh` | - | - |
-| spy | - | - | - | `spy_soal6.sh` | - | - |
-| tokyo3core | - | - | - | `tokyo3core_soal6.sh` | - | `tokyo3core_soal8.sh` |
-
-### Catatan pemulihan Gendo
-
-- Gendo butuh `gendo_soal2.sh`, restart, `gendo_soal3.sh`, lalu `gendo.sh`.
-- Saat boot, eth0 harus dapat IP DHCP dari NAT1 dan ada `default via ... dev eth0`. Kalau tidak, cek kabel Gendo ke NAT1.
-- Setelah `gendo.sh`, verifikasi: `iptables -S` (policy INPUT/FORWARD DROP) dan dari Armisael `ping -c 3 8.8.8.8`.
-
-### Verifikasi cepat setelah pemulihan
-
-```bash
-# dari Armisael: seluruh jaringan
-/root/cek_semua.sh            # target: 0 GAGAL (butuh file cek_semua.sh, lihat bagian 5)
-ping -c 3 8.8.8.8
-ping -c 3 deb.debian.org
-
-# dari Gendo: semua node non-router
-for ip in 192.215.0.2 192.215.2.2 192.215.3.2 192.215.3.130 192.215.3.226 192.215.4.2 192.215.4.34 192.215.4.50 192.215.4.51 192.215.4.58 192.215.4.59 192.215.4.60 192.215.4.66 192.215.4.67 192.215.4.68 192.215.4.74 192.215.4.75 192.215.4.82 192.215.4.83 192.215.4.90 192.215.4.98 192.215.4.102 192.215.4.106 192.215.3.194 192.215.3.195; do
-  ping -c 1 -W 1 $ip >/dev/null 2>&1 && echo "OK    $ip" || echo "GAGAL $ip"
-done
+## 10. soal 9 Pemulihan: urutan menjalankan script per soal
+pada script penghancur tersebut membuat blackhole, membengkokkan tujuan dan menonaktifkan ipforward maka kita akan perbaiki tersebut dengan ini 
 ```
-
-## 11. Bukti yang sudah didapat
-
-| Soal | Bukti | Status |
-|---|---|---|
-| 1 | Tabel VLSM, pohon IP, hitungan satu subnet | Selesai (di atas kertas) |
-| 2 | `ip -br a` 17 router, ping tetangga langsung Gendo (7 OK), link lapisan kedua | Selesai |
-| 3 | Armisael ping Lilith (ttl=60), Sachiel (ttl=60), Comm-Net (ttl=61), `cek_semua.sh` 0 GAGAL, `ip route` Gendo 22 rute statis | Selesai |
-| 4 | Armisael ping 8.8.8.8 (ttl=110) dan `deb.debian.org` OK; counter MASQUERADE naik | Selesai |
-| 5 | `iptables -S` Gendo, Armisael ping 8.8.8.8 setelah DROP, persistensi setelah restart Gendo terbukti | Selesai |
-| 6 | 25 node OK dari Gendo, Unit-01 `ip -br a` + ping gateway 192.215.4.65 (0% loss) | Selesai |
-| 7 | Pesan dari Lilith diterima di ketiga Magi | Selesai |
-| 8 | Pen-Pen:80, Tokyo3-Core:80, Tokyo3-Core:8080 menjawab; port 22 ditolak 0,007 detik | Selesai |
-
-**Yang masih disarankan sebelum laporan final:** stop lalu start semua node non-router untuk bukti permanen (Soal 6), screenshot `ip route` 17 router (Soal 3), isi tiap script, dan `ss -ltnp` Magi, Pen-Pen, Tokyo3-Core.
-
-## 12. Memulai Soal 9 (Babak 2)
-
-Aturan sabotase (Soal 9, 10, 12): jalankan script rusak dari asisten **tanpa membaca isinya**, temukan **semua** penyebab (bisa lebih dari satu), perbaiki, jelaskan kenapa gejalanya begitu. Potongan soal yang tersedia di dokumen hanya memuat Soal 9 dan 10, jadi cek soal 11 dan seterusnya di dokumen asli.
-
-### Soal 9: `break_routing.sh` di Shigeru
-
-Gejala: Lilith tidak mendapat jawaban dari Armisael, padahal Armisael masih bisa ping gateway-nya (Shigeru). Buktikan Lilith bisa ping Armisael kembali.
-
-**1. Simpan kondisi normal dulu di Shigeru:**
-
-```bash
-ip route > /root/route_sebelum.txt
-iptables -S > /root/iptables_sebelum.txt
-iptables -t nat -S > /root/nat_sebelum.txt
-cat /proc/sys/net/ipv4/ip_forward > /root/fwd_sebelum.txt
-cat /proc/sys/net/ipv4/conf/all/rp_filter >> /root/fwd_sebelum.txt
-ip -br a > /root/ip_sebelum.txt
-cat /etc/network/interfaces > /root/interfaces_sebelum.txt
+ip rule del iif eth1 lookup 100 priority 90
+ip route flush table 100
+ip route del blackhole 192.215.4.72/29
+ip route replace default via 192.215.4.113 dev eth0
+echo 1 > /proc/sys/net/ipv4/ip_forward
 ```
+![alt text](image-9.png)
 
-**2.** Di Lilith pastikan normal: `ping -c 2 192.215.4.83` (OK). Lalu jalankan `./break_routing.sh` di Shigeru tanpa membacanya.
+## 11. soal 10 Pemulihan: urutan menjalankan script per soal
 
-**3. Bandingkan dengan kondisi sebelum:**
-
-```bash
-diff <(ip route) /root/route_sebelum.txt
-diff <(iptables -S) /root/iptables_sebelum.txt
-diff <(iptables -t nat -S) /root/nat_sebelum.txt
-cat /proc/sys/net/ipv4/ip_forward
-cat /proc/sys/net/ipv4/conf/all/rp_filter
-ip -br a
-ip rule
-diff /etc/network/interfaces /root/interfaces_sebelum.txt
+di soal tersebut script merusak masato dan gendou pada gendout memfilter jaringan yang berasal dari cage dan pada masato dia me SNAT sehingga ip source diblock policy gendout .
 ```
-
-Hal yang biasa diutak-atik: rute (default dihapus, `192.215.4.80/28`/`.88/29` dibelokkan atau blackhole), `ip_forward` jadi 0, `DROP` di FORWARD, `rp_filter` strict, alamat interface berubah atau interface down, entri ARP statis salah.
-
-**Kondisi normal Shigeru** (untuk pembanding): eth0=192.215.4.114/30 (Gendo), eth1=192.215.4.81/29 (Monolith), eth2=192.215.4.145/30 (Makoto); `default via 192.215.4.113`; `192.215.4.88/29 via 192.215.4.146`; `ip_forward=1`.
-
-### Soal 10: `break_nat.sh` di Misato **dan** di Gendo
-
-Gejala: Unit-01, Unit-02, Unit-00 (Cage) tidak bisa ping 8.8.8.8, padahal Spy (Intel) normal dan ping Cage ke Lilith normal. Jelaskan kenapa Cage terdampak tapi Intel tidak, buktikan Unit-01 bisa ping 8.8.8.8, dan sebutkan di router mana alamat sumber diterjemahkan (jawaban yang diharapkan: **Gendo**, lewat MASQUERADE di `eth0`).
-
-Simpan kondisi normal dulu di Misato dan Gendo (`ip route`, `iptables -S`, `iptables -t nat -S`, `cat /proc/sys/net/ipv4/ip_forward`), lalu jalankan `break_nat.sh` di masing-masing node dan bandingkan.
-
-**Kondisi normal Misato:** eth0=192.215.4.126/30 (Gendo), eth1=192.215.4.65/29 (Cage), `default via 192.215.4.125`. **Kondisi normal Gendo:** lihat `iptables -S` di bagian 6.
-
-### Soal 12 dan seterusnya
-
-Ikuti pola yang sama: catat kondisi normal, jalankan script rusak, bandingkan, cari semua penyebab, perbaiki, jelaskan. Ingat setelah perbaikan konfigurasi Gendo, perbarui `gendo.sh` agar tetap permanen.
+iptables -t nat -D POSTROUTING -s 192.215.4.64/29 ! -d 192.215.0.0/16 -o eth0 -j SNAT --to-source 172.31.99.1
+iptables -t nat -S
+```
+di gendout
+```
+iptables -t nat -D POSTROUTING -s 192.215.4.64/29 -o eth0 -j RETURN
+iptables -t nat -S
+```
+![alt text](image-10.png)
