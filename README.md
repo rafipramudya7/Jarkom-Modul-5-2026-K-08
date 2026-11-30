@@ -2255,3 +2255,391 @@ iptables -t nat -D POSTROUTING -s 192.215.4.64/29 -o eth0 -j RETURN
 iptables -t nat -S
 ```
 ![alt text](image-10.png)
+
+## 12. Soal 11: Menjaga Gema Tetap Senyap
+
+**1. Run di `Magi-Casper` (`192.215.4.58`):**
+```bash
+cat > /root/casper_soal11.sh << 'SCRIPT'
+#!/bin/bash
+iptables -F
+iptables -X
+iptables -P INPUT ACCEPT
+iptables -P FORWARD ACCEPT
+iptables -P OUTPUT ACCEPT
+
+iptables -A INPUT -i lo -j ACCEPT
+iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+iptables -A INPUT -p icmp --icmp-type echo-request -j DROP
+
+iptables -L INPUT -n -v
+SCRIPT
+chmod +x /root/casper_soal11.sh && /root/casper_soal11.sh
+```
+
+**2. Lanjut run di `Magi-Balthasar` (`192.215.4.59`):**
+```bash
+ping -c 3 192.215.4.58
+nc -w 2 192.215.4.58 5000 </dev/null; echo "exit=$?"
+```
+
+**3. Lanjut run di `Magi-Casper` (`192.215.4.58`):**
+```bash
+ping -c 3 192.215.4.59
+ping -c 3 8.8.8.8
+```
+
+---
+
+## 13. Soal 12: Tembok Besi MAGI-03
+
+**1. Run di `Magi-Casper` (`192.215.4.58`):**
+```bash
+cat > /root/casper_soal12.sh << 'SCRIPT'
+#!/bin/bash
+iptables -F
+iptables -X
+iptables -P INPUT DROP
+iptables -P FORWARD DROP
+iptables -P OUTPUT ACCEPT
+
+iptables -A INPUT -i lo -j ACCEPT
+iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+iptables -A INPUT -p tcp --dport 5000 -j ACCEPT
+
+iptables -S
+SCRIPT
+chmod +x /root/casper_soal12.sh && /root/casper_soal12.sh
+```
+
+**2. Lanjut run di `Magi-Balthasar` (`192.215.4.59`):**
+```bash
+ping -c 3 192.215.4.58
+echo "Tes Soal 12" | nc -w 2 192.215.4.58 5000; echo "exit=$?"
+nc -w 2 192.215.4.58 80 </dev/null; echo "exit=$?"
+```
+
+**3. Lanjut run di `Magi-Casper` (`192.215.4.58`):**
+```bash
+ping -c 3 8.8.8.8
+```
+
+---
+
+## 14. Soal 13: Membungkam Balthasar
+
+**1. Run di `Magi-Balthasar` (`192.215.4.59`):**
+```bash
+cat > /root/balthasar_soal13.sh << 'SCRIPT'
+#!/bin/bash
+iptables -F
+iptables -X
+iptables -P INPUT ACCEPT
+iptables -P FORWARD ACCEPT
+iptables -P OUTPUT ACCEPT
+
+iptables -A OUTPUT -p tcp -d 192.215.4.58 -j REJECT --reject-with tcp-reset
+
+for ip in 192.215.4.66 192.215.4.67 192.215.4.68 192.215.3.130; do
+    iptables -A OUTPUT -d $ip -j DROP
+done
+
+iptables -L OUTPUT -n -v
+SCRIPT
+chmod +x /root/balthasar_soal13.sh && /root/balthasar_soal13.sh
+```
+
+**2. Lanjut run di `Magi-Balthasar` (`192.215.4.59`):**
+```bash
+time nc -w 5 192.215.4.58 5000 </dev/null; echo "exit=$?"
+ping -c 2 -W 1 192.215.4.66
+ping -c 2 -W 1 192.215.3.130
+ping -c 2 192.215.4.60
+```
+
+---
+
+## 15. Soal 14: Jam Kunjungan Sang Pinguin
+
+**1. Run di `Pen-Pen` (`192.215.3.194`):**
+```bash
+cat > /root/penpen_soal14.sh << 'SCRIPT'
+#!/bin/bash
+PILOT_START="01:00"
+PILOT_STOP="09:00"
+PILOT_DAYS="Mon,Tue,Wed,Thu,Fri"
+STAF_START="10:00"
+STAF_STOP="16:00"
+
+iptables -F
+iptables -X
+iptables -P INPUT ACCEPT
+iptables -P FORWARD ACCEPT
+iptables -P OUTPUT ACCEPT
+
+iptables -A INPUT -i lo -j ACCEPT
+iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+
+iptables -N CEK_JADWAL
+iptables -A INPUT -p icmp --icmp-type echo-request -j CEK_JADWAL
+iptables -A INPUT -p tcp --dport 80 -m conntrack --ctstate NEW -j CEK_JADWAL
+
+for ip in 192.215.4.51 192.215.4.50 192.215.4.102; do
+    iptables -A CEK_JADWAL -s $ip -j DROP
+done
+
+for ip in 192.215.4.66 192.215.4.67 192.215.4.68 192.215.3.130; do
+    iptables -A CEK_JADWAL -s $ip -m time --timestart$PILOT_START --timestop $PILOT_STOP --weekdays$PILOT_DAYS -j RETURN
+    iptables -A CEK_JADWAL -s $ip -j DROP
+done
+
+for ip in 192.215.4.74 192.215.4.75; do
+    iptables -A CEK_JADWAL -s $ip -m time --timestart $STAF_START --timestop$STAF_STOP -j RETURN
+    iptables -A CEK_JADWAL -s $ip -j DROP
+done
+
+iptables -A CEK_JADWAL -j RETURN
+iptables -L CEK_JADWAL -n -v
+SCRIPT
+chmod +x /root/penpen_soal14.sh && /root/penpen_soal14.sh
+```
+
+**2. Lanjut run di `Unit-01` (`192.215.4.66`), `Lilith` (`192.215.4.74`), dan `Spy` (`192.215.4.102`):**
+```bash
+ping -c 3 192.215.3.194
+nc -w 2 192.215.3.194 80 </dev/null; echo "exit=$?"
+```
+
+---
+
+## 16. Soal 15: Banjir Ping di Pusat Komando
+
+**1. Run di `Tokyo3-Core` (`192.215.4.106`):**
+```bash
+cat > /root/tokyo3core_soal15.sh << 'SCRIPT'
+#!/bin/bash
+iptables -F
+iptables -X
+iptables -P INPUT ACCEPT
+iptables -P FORWARD ACCEPT
+iptables -P OUTPUT ACCEPT
+
+iptables -A INPUT -i lo -j ACCEPT
+iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+
+iptables -A INPUT -p icmp --icmp-type echo-request -m limit --limit 5/sec --limit-burst 5 -j ACCEPT
+iptables -A INPUT -p icmp --icmp-type echo-request -j DROP
+
+iptables -L INPUT -n -v
+SCRIPT
+chmod +x /root/tokyo3core_soal15.sh && /root/tokyo3core_soal15.sh
+```
+
+**2. Lanjut run di `Lilith` (`192.215.4.74`):**
+```bash
+ping -i 3 -c 4 192.215.4.106
+ping -i 0.1 -c 50 192.215.4.106
+```
+
+**3. Lanjut run di `Tokyo3-Core` (`192.215.4.106`):**
+```bash
+iptables -L INPUT -n -v
+ping -c 3 192.215.4.74
+```
+
+---
+
+## 17. Soal 16: Pencuri yang Mencoba Setiap Pintu
+
+**1. Run di `Tokyo3-Core` (`192.215.4.106`):**
+```bash
+cat > /root/tokyo3core_soal16.sh << 'SCRIPT'
+#!/bin/bash
+iptables -F
+iptables -X
+iptables -P INPUT ACCEPT
+iptables -P FORWARD ACCEPT
+iptables -P OUTPUT ACCEPT
+
+iptables -A INPUT -i lo -j ACCEPT
+iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+
+iptables -A INPUT -p icmp --icmp-type echo-request -m limit --limit 5/sec --limit-burst 5 -j ACCEPT
+iptables -A INPUT -p icmp --icmp-type echo-request -j DROP
+
+iptables -A INPUT -p tcp -s 192.215.4.51 -m multiport --dports 22,23,3306 -m conntrack --ctstate NEW -j LOG --log-prefix "SCAN-NERV: "
+iptables -A INPUT -p tcp -s 192.215.4.51 -m multiport --dports 22,23,3306 -m conntrack --ctstate NEW -j REJECT --reject-with tcp-reset
+
+iptables -L INPUT -n -v
+SCRIPT
+chmod +x /root/tokyo3core_soal16.sh && /root/tokyo3core_soal16.sh
+```
+
+**2. Lanjut run di `Dummy-Plug` (`192.215.4.51`):**
+```bash
+for p in 22 23 3306; do
+    time nc -w 5 192.215.4.106 $p </dev/null; echo "port $p exit=$?"
+done
+for p in 80 8080; do
+    nc -w 2 192.215.4.106 $p </dev/null; echo "port $p exit=$?"
+done
+```
+
+**3. Lanjut run di `Tokyo3-Core` (`192.215.4.106`):**
+```bash
+iptables -L INPUT -n -v
+```
+
+---
+
+## 18. Soal 17: Sihir Hitam di Jalur Paket
+
+**1. Run di router `Fuyutsuki`:**
+```bash
+cat > /root/fuyutsuki_soal17.sh << 'SCRIPT'
+#!/bin/bash
+iptables -t nat -F
+iptables -t nat -X
+iptables -t nat -A PREROUTING -p tcp -s 192.215.4.58 -d 192.215.4.82 -j DNAT --to-destination 192.215.3.194
+iptables -t nat -L PREROUTING -n -v
+SCRIPT
+chmod +x /root/fuyutsuki_soal17.sh && /root/fuyutsuki_soal17.sh
+```
+
+**2. Lanjut run di `Pen-Pen` (`192.215.3.194`) dan `Zeruel` (`192.215.4.82`):**
+```bash
+rm -f /root/recv_9000.log
+pkill -f "nc.traditional -l -p 9000" 2>/dev/null
+nohup bash -c 'while true; do nc.traditional -l -p 9000 >> /root/recv_9000.log 2>&1; done' >/dev/null 2>&1 &
+```
+
+**3. Lanjut run di `Magi-Casper` (`192.215.4.58`):**
+```bash
+ping -c 2 192.215.4.82
+echo "Pesan rahasia dari Casper ke Zeruel 9000" | nc -w 2 192.215.4.82 9000; echo "exit=$?"
+```
+
+**4. Lanjut run di `Pen-Pen`, `Zeruel`, dan `Fuyutsuki`:**
+```bash
+# di Pen-Pen (pesan muncul) & Zeruel (kosong)
+cat /root/recv_9000.log
+
+# di Fuyutsuki
+iptables -t nat -L PREROUTING -n -v
+```
+
+---
+
+## 19. Soal 18: Gerbang Monolith dan Radar
+
+**1. Run di router `Shigeru`:**
+```bash
+cat > /root/shigeru_soal18.sh << 'SCRIPT'
+#!/bin/bash
+iptables -F
+iptables -X
+iptables -P INPUT ACCEPT
+iptables -P FORWARD ACCEPT
+iptables -P OUTPUT ACCEPT
+
+iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+iptables -A FORWARD -i eth0 -s 192.215.4.56/29 -p icmp --icmp-type echo-request -j ACCEPT
+iptables -A FORWARD -i eth0 -j DROP
+
+iptables -L FORWARD -n -v
+SCRIPT
+chmod +x /root/shigeru_soal18.sh && /root/shigeru_soal18.sh
+```
+
+**2. Lanjut run di `Magi-Casper` (`192.215.4.58`):**
+```bash
+ping -c 3 192.215.4.82
+```
+
+**3. Lanjut run di `Lilith` (`192.215.4.74`):**
+```bash
+ping -c 3 192.215.4.82
+```
+
+**4. Lanjut run di `Zeruel` (`192.215.4.82`):**
+```bash
+ping -c 3 192.215.4.74
+```
+
+---
+
+## 20. Soal 19: Hukuman untuk Sang Pengkhianat
+
+**1. Run di router `Shigeru`:**
+```bash
+cat > /root/shigeru_soal19.sh << 'SCRIPT'
+#!/bin/bash
+iptables -F
+iptables -X
+iptables -P INPUT ACCEPT
+iptables -P FORWARD ACCEPT
+iptables -P OUTPUT ACCEPT
+
+iptables -A INPUT -s 192.215.4.83 -j DROP
+iptables -A OUTPUT -d 192.215.4.83 -j DROP
+iptables -A FORWARD -s 192.215.4.83 -j DROP
+iptables -A FORWARD -d 192.215.4.83 -j DROP
+
+iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+iptables -A FORWARD -i eth0 -s 192.215.4.56/29 -p icmp --icmp-type echo-request -j ACCEPT
+iptables -A FORWARD -i eth0 -j DROP
+
+iptables -L -n -v
+SCRIPT
+chmod +x /root/shigeru_soal19.sh && /root/shigeru_soal19.sh
+```
+
+**2. Lanjut run di `Zeruel` (`192.215.4.82`):**
+```bash
+cat > /root/zeruel_soal19.sh << 'SCRIPT'
+#!/bin/bash
+iptables -F
+iptables -X
+iptables -P INPUT ACCEPT
+iptables -P FORWARD ACCEPT
+iptables -P OUTPUT ACCEPT
+
+iptables -A INPUT -s 192.215.4.83 -j DROP
+iptables -A OUTPUT -d 192.215.4.83 -j DROP
+
+iptables -L -n -v
+SCRIPT
+chmod +x /root/zeruel_soal19.sh && /root/zeruel_soal19.sh
+```
+
+**3. Lanjut run di `Lilith` (`192.215.4.74`) dan `Armisael` (`192.215.4.83`):**
+```bash
+pkill -f "nc.traditional -l -p 9000" 2>/dev/null
+nohup bash -c 'while true; do nc.traditional -l -p 9000 >> /root/recv_9000.log 2>&1; done' >/dev/null 2>&1 &
+```
+
+**4. Lanjut run di `Armisael` (`192.215.4.83`):**
+```bash
+ping -c 2 -W 1 192.215.4.81
+ping -c 2 -W 1 8.8.8.8
+ping -c 2 -W 1 192.215.4.82
+ping -c 2 -W 1 192.215.4.74
+```
+
+**5. Lanjut run di `Zeruel` (`192.215.4.82`):**
+```bash
+ping -c 2 8.8.8.8
+ping -c 2 192.215.4.74
+ping -c 2 -W 1 192.215.4.83
+```
+
+---
+
+## 21. Soal 20: Uji Kebakaran Geofront
+
+**1. Run di router `Shigeru`:**
+```bash
+cat > /root/shigeru.sh << 'SCRIPT'
+#!/bin/bash
+ip route replace default via 192.215.4.113
+ip route replace 192.215.4.88/29 via 19
